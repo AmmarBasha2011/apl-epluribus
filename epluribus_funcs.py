@@ -1,0 +1,266 @@
+"""مولّد تلقائياً — مكتبة epluribus لـ APL.
+
+مكتبة epluribus للغة APL.
+
+كل الأسماء وُلّدت آلياً من معرّفات الحزمة الحقيقية epluribus، وتُرجم كل اسم إلى مسار
+Python كامل. كل عنصر يشير إلى كائن Python حقيقي في الحزمة.
+"""
+
+import re
+
+EPLURIBUS_FUNCS = {
+    "يبلوريبوس_إحصاءات_بوتستراب": "epluribus.stats.bootstrap",
+    "يبلوريبوس_إحصاءات_بوتستراب_ديف": "epluribus.stats.bootstrap_diff",
+    "يبلوريبوس_إحصاءات_نيوكومب_ديف": "epluribus.stats.newcombe_diff",
+    "يبلوريبوس_إحصاءات_ويلسون": "epluribus.stats.wilson",
+    "يبلوريبوس_إحصاءات_ينتروبي": "epluribus.stats.entropy",
+    "يبلوريبوس_إحصاءات_ينتيرفال": "epluribus.stats.Interval",
+    "يبلوريبوس_ديسبلي_حسب_جمّع": "epluribus.display.ByGroup",
+    "يبلوريبوس_ديسبلي_حسب_جمّع_راو": "epluribus.display.ByGroup.raw",
+    "يبلوريبوس_ديسبلي_حسب_جمّع_روس": "epluribus.display.ByGroup.rows",
+    "يبلوريبوس_ديسبلي_ديفيرينسيس": "epluribus.display.Differences",
+    "يبلوريبوس_ديسبلي_سوماري": "epluribus.display.Summary",
+    "يبلوريبوس_ديسبلي_سوماري_روس": "epluribus.display.Summary.rows",
+    "يبلوريبوس_ديسبلي_شاريس": "epluribus.display.Shares",
+    "يبلوريبوس_ديسبلي_شاريس_إلى_بانداس": "epluribus.display.Shares.to_pandas",
+    "يبلوريبوس_ديسبلي_شاريس_روس": "epluribus.display.Shares.rows",
+    "يبلوريبوس_ديسبلي_فمت": "epluribus.display.fmt",
+    "يبلوريبوس_ديسبلي_معلومات": "epluribus.display.Info",
+    "يبلوريبوس_ديسبلي_معلومات_روس": "epluribus.display.Info.rows",
+    "يبلوريبوس_ديسبلي_نص_تابل": "epluribus.display.text_table",
+    "يبلوريبوس_ديسبلي_هتمل_تابل": "epluribus.display.html_table",
+    "يبلوريبوس_ذاكرة_مؤقتة_ديسك_ذاكرة_مؤقتة": "epluribus.cache.DiskCache",
+    "يبلوريبوس_ذاكرة_مؤقتة_ديسك_ذاكرة_مؤقتة_امسح": "epluribus.cache.DiskCache.clear",
+    "يبلوريبوس_ذاكرة_مؤقتة_ديسك_ذاكرة_مؤقتة_جلب": "epluribus.cache.DiskCache.get",
+    "يبلوريبوس_ذاكرة_مؤقتة_ديسك_ذاكرة_مؤقتة_ضبط": "epluribus.cache.DiskCache.set",
+    "يبلوريبوس_ذاكرة_مؤقتة_ذاكرة_مؤقتة": "epluribus.cache.Cache",
+    "يبلوريبوس_ذاكرة_مؤقتة_ذاكرة_مؤقتة_جلب": "epluribus.cache.Cache.get",
+    "يبلوريبوس_ذاكرة_مؤقتة_ذاكرة_مؤقتة_ضبط": "epluribus.cache.Cache.set",
+    "يبلوريبوس_ذاكرة_مؤقتة_ميموري_ذاكرة_مؤقتة": "epluribus.cache.MemoryCache",
+    "يبلوريبوس_ذاكرة_مؤقتة_ميموري_ذاكرة_مؤقتة_امسح": "epluribus.cache.MemoryCache.clear",
+    "يبلوريبوس_ذاكرة_مؤقتة_ميموري_ذاكرة_مؤقتة_جلب": "epluribus.cache.MemoryCache.get",
+    "يبلوريبوس_ذاكرة_مؤقتة_ميموري_ذاكرة_مؤقتة_ضبط": "epluribus.cache.MemoryCache.set",
+    "يبلوريبوس_ريسولتس_فيلد_عرض": "epluribus.results.FieldView",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_أرقام": "epluribus.results.FieldView.numbers",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_أول_تشويسيس": "epluribus.results.FieldView.first_choices",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_اري": "epluribus.results.FieldView.array",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_بالوتس": "epluribus.results.FieldView.ballots",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_بيرويس": "epluribus.results.FieldView.pairwise",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_ديف": "epluribus.results.FieldView.diff",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_ستد": "epluribus.results.FieldView.std",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_سوماري": "epluribus.results.FieldView.summary",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_عينة": "epluribus.results.FieldView.sample",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_فريق": "epluribus.results.FieldView.freq",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_قيم": "epluribus.results.FieldView.values",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_كاونتس": "epluribus.results.FieldView.counts",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_كوانتيليس": "epluribus.results.FieldView.quantiles",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_متوسط": "epluribus.results.FieldView.mean",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_متوسط_سكوريس": "epluribus.results.FieldView.mean_scores",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_متوسط_سيليكتيد": "epluribus.results.FieldView.mean_selected",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_معدل": "epluribus.results.FieldView.rate",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_نمط": "epluribus.results.FieldView.mode",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_وسيط": "epluribus.results.FieldView.median",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_وين_شاريس": "epluribus.results.FieldView.win_shares",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_يليكت": "epluribus.results.FieldView.elect",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_يليكت_كل": "epluribus.results.FieldView.elect_all",
+    "يبلوريبوس_ريسولتس_فيلد_عرض_ينتروبي": "epluribus.results.FieldView.entropy",
+    "يبلوريبوس_ريسولتس_مجمّع": "epluribus.results.Grouped",
+    "يبلوريبوس_ريسولتس_مجمّع_جلب": "epluribus.results.Grouped.get",
+    "يبلوريبوس_ريسولتس_مجمّع_حجم": "epluribus.results.Grouped.size",
+    "يبلوريبوس_ريسولتس_مجمّع_طبّق": "epluribus.results.Grouped.map",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد": "epluribus.results.GroupedField",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_أول_تشويسيس": "epluribus.results.GroupedField.first_choices",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_بيرويس": "epluribus.results.GroupedField.pairwise",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_ديف": "epluribus.results.GroupedField.diff",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_ستد": "epluribus.results.GroupedField.std",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_سوماري": "epluribus.results.GroupedField.summary",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_عينة": "epluribus.results.GroupedField.sample",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_فريق": "epluribus.results.GroupedField.freq",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_قيم": "epluribus.results.GroupedField.values",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_كاونتس": "epluribus.results.GroupedField.counts",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_كوانتيليس": "epluribus.results.GroupedField.quantiles",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_متوسط": "epluribus.results.GroupedField.mean",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_متوسط_سكوريس": "epluribus.results.GroupedField.mean_scores",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_متوسط_سيليكتيد": "epluribus.results.GroupedField.mean_selected",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_معدل": "epluribus.results.GroupedField.rate",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_نمط": "epluribus.results.GroupedField.mode",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_وسيط": "epluribus.results.GroupedField.median",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_وين_شاريس": "epluribus.results.GroupedField.win_shares",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_يليكت": "epluribus.results.GroupedField.elect",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_يليكت_كل": "epluribus.results.GroupedField.elect_all",
+    "يبلوريبوس_ريسولتس_مجمّع_فيلد_ينتروبي": "epluribus.results.GroupedField.entropy",
+    "يبلوريبوس_ريسولتس_مجمّع_وساج": "epluribus.results.Grouped.usage",
+    "يبلوريبوس_ريسولتس_نتيجة_ضبط": "epluribus.results.ResultSet",
+    "يبلوريبوس_ريسولتس_نتيجة_ضبط_إلى_بانداس": "epluribus.results.ResultSet.to_pandas",
+    "يبلوريبوس_ريسولتس_نتيجة_ضبط_إلى_روس": "epluribus.results.ResultSet.to_rows",
+    "يبلوريبوس_ريسولتس_نتيجة_ضبط_اريس": "epluribus.results.ResultSet.arrays",
+    "يبلوريبوس_ريسولتس_نتيجة_ضبط_جمّع_حسب": "epluribus.results.ResultSet.group_by",
+    "يبلوريبوس_ريسولتس_نتيجة_ضبط_سوماري": "epluribus.results.ResultSet.summary",
+    "يبلوريبوس_ريسولتس_نتيجة_ضبط_صفّي": "epluribus.results.ResultSet.filter",
+    "يبلوريبوس_ريسولتس_نتيجة_ضبط_فيلد": "epluribus.results.ResultSet.field",
+    "يبلوريبوس_ريسولتس_نتيجة_ضبط_وساج": "epluribus.results.ResultSet.usage",
+    "يبلوريبوس_ريكوردس_ريسبونس_ميتا": "epluribus.records.ResponseMeta",
+    "يبلوريبوس_ريكوردس_ريسبونس_ميتا_إلى_قاموس": "epluribus.records.ResponseMeta.to_dict",
+    "يبلوريبوس_ريكوردس_ريسبونس_ميتا_فروم_قاموس": "epluribus.records.ResponseMeta.from_dict",
+    "يبلوريبوس_ريكوردس_ريكورد": "epluribus.records.Record",
+    "يبلوريبوس_ريكوردس_ريكورد_جلب": "epluribus.records.Record.get",
+    "يبلوريبوس_ريكوردس_ريكورد_فلات": "epluribus.records.Record.flat",
+    "يبلوريبوس_ريكوردس_وساج": "epluribus.records.Usage",
+    "يبلوريبوس_سامبلير_ارون": "epluribus.sampler.arun",
+    "يبلوريبوس_سامبلير_بلان": "epluribus.sampler.plan",
+    "يبلوريبوس_سامبلير_بلانيد_استدعاء": "epluribus.sampler.PlannedCall",
+    "يبلوريبوس_سامبلير_تاسك": "epluribus.sampler.Task",
+    "يبلوريبوس_سامبلير_تاسك_ريندير": "epluribus.sampler.Task.render",
+    "يبلوريبوس_سامبلير_ذاكرة_مؤقتة_مفتاح": "epluribus.sampler.cache_key",
+    "يبلوريبوس_سامبلير_شغّل": "epluribus.sampler.run",
+    "يبلوريبوس_سامبلير_ميكس": "epluribus.sampler.Mix",
+    "يبلوريبوس_سامبلير_ميكس_دراو": "epluribus.sampler.Mix.draw",
+    "يبلوريبوس_فوتينج_اوتكوم_اوتكوم": "epluribus.voting.outcome.Outcome",
+    "يبلوريبوس_فوتينج_اوتكوم_اوتكوم_تيتل": "epluribus.voting.outcome.Outcome.title",
+    "يبلوريبوس_فوتينج_اوتكوم_اوتكوم_روس": "epluribus.voting.outcome.Outcome.rows",
+    "يبلوريبوس_فوتينج_اوتكوم_بيرويس": "epluribus.voting.outcome.Pairwise",
+    "يبلوريبوس_فوتينج_اوتكوم_بيرويس_إلى_بانداس": "epluribus.voting.outcome.Pairwise.to_pandas",
+    "يبلوريبوس_فوتينج_اوتكوم_بيرويس_بيتس": "epluribus.voting.outcome.Pairwise.beats",
+    "يبلوريبوس_فوتينج_اوتكوم_بيرويس_توب_سيكليس": "epluribus.voting.outcome.Pairwise.top_cycles",
+    "يبلوريبوس_فوتينج_اوتكوم_بيرويس_روس": "epluribus.voting.outcome.Pairwise.rows",
+    "يبلوريبوس_فوتينج_اوتكوم_بيرويس_سيكليس": "epluribus.voting.outcome.Pairwise.cycles",
+    "يبلوريبوس_فوتينج_اوتكوم_بيرويس_وينس": "epluribus.voting.outcome.Pairwise.wins",
+    "يبلوريبوس_فوتينج_اوتكوم_شو": "epluribus.voting.outcome.show",
+    "يبلوريبوس_فوتينج_اوتكوم_نوم": "epluribus.voting.outcome.num",
+    "يبلوريبوس_فوتينج_اوتكوم_وين_شاريس": "epluribus.voting.outcome.WinShares",
+    "يبلوريبوس_فوتينج_اوتكوم_وين_شاريس_روس": "epluribus.voting.outcome.WinShares.rows",
+    "يبلوريبوس_فوتينج_اوتكوم_يليكتيون": "epluribus.voting.outcome.Election",
+    "يبلوريبوس_فوتينج_اوتكوم_يليكتيون_روس": "epluribus.voting.outcome.Election.rows",
+    "يبلوريبوس_فوتينج_بروفيل_بالوت_خطأ": "epluribus.voting.profile.ballot_error",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل": "epluribus.voting.profile.Profile",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_أول_بريفيرينسيس": "epluribus.voting.profile.Profile.first_preferences",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_اس_ابروفال": "epluribus.voting.profile.Profile.as_approval",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_اس_رانكينج": "epluribus.voting.profile.Profile.as_ranking",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_بيرويس_كاونتس": "epluribus.voting.profile.Profile.pairwise_counts",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_خيار": "epluribus.voting.profile.Profile.option",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_ريسامبل": "epluribus.voting.profile.Profile.resample",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_ريستريكت": "epluribus.voting.profile.Profile.restrict",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_ريماب": "epluribus.voting.profile.Profile.remap",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_عناصر": "epluribus.voting.profile.Profile.items",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_فروم_بالوتس": "epluribus.voting.profile.Profile.from_ballots",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_كاونتس": "epluribus.voting.profile.Profile.counts",
+    "يبلوريبوس_فوتينج_بروفيل_بروفيل_يليكت": "epluribus.voting.profile.Profile.elect",
+    "يبلوريبوس_فوتينج_بروفيل_نورماليز": "epluribus.voting.profile.normalize",
+    "يبلوريبوس_فوتينج_روليس_ابروفال": "epluribus.voting.rules.approval",
+    "يبلوريبوس_فوتينج_روليس_بلوراليتي": "epluribus.voting.rules.plurality",
+    "يبلوريبوس_فوتينج_روليس_بوردا": "epluribus.voting.rules.borda",
+    "يبلوريبوس_فوتينج_روليس_بيرويس": "epluribus.voting.rules.pairwise",
+    "يبلوريبوس_فوتينج_روليس_توب_تو": "epluribus.voting.rules.top_two",
+    "يبلوريبوس_فوتينج_روليس_جلب_رول": "epluribus.voting.rules.get_rule",
+    "يبلوريبوس_فوتينج_روليس_رول": "epluribus.voting.rules.Rule",
+    "يبلوريبوس_فوتينج_روليس_روليس_فور": "epluribus.voting.rules.rules_for",
+    "يبلوريبوس_فوتينج_روليس_ستار": "epluribus.voting.rules.star",
+    "يبلوريبوس_فوتينج_روليس_ستشولز": "epluribus.voting.rules.schulze",
+    "يبلوريبوس_فوتينج_روليس_سكور": "epluribus.voting.rules.score",
+    "يبلوريبوس_فوتينج_روليس_كوبيلاند": "epluribus.voting.rules.copeland",
+    "يبلوريبوس_فوتينج_روليس_كوندورسيت": "epluribus.voting.rules.condorcet",
+    "يبلوريبوس_فوتينج_روليس_ماجوريتي": "epluribus.voting.rules.majority",
+    "يبلوريبوس_فوتينج_روليس_وين_شاريس": "epluribus.voting.rules.win_shares",
+    "يبلوريبوس_فوتينج_روليس_يرف": "epluribus.voting.rules.irv",
+    "يبلوريبوس_فوتينج_روليس_يليكت": "epluribus.voting.rules.elect",
+    "يبلوريبوس_فوتينج_روليس_يليكت_كل": "epluribus.voting.rules.elect_all",
+    "يبلوريبوس_فيلدس_ترتيبي": "epluribus.fields.Ordinal",
+    "يبلوريبوس_فيلدس_رانكينج": "epluribus.fields.Ranking",
+    "يبلوريبوس_فيلدس_رانكينج_خيارات": "epluribus.fields.ranking_options",
+    "يبلوريبوس_فيلدس_ستشيما_سبيكس": "epluribus.fields.schema_specs",
+    "يبلوريبوس_فيلدس_سكوريس": "epluribus.fields.Scores",
+    "يبلوريبوس_فيلدس_فيلد_سبيك": "epluribus.fields.FieldSpec",
+    "يبلوريبوس_فيلدس_فيلد_سبيك_رانك": "epluribus.fields.FieldSpec.rank",
+    "يبلوريبوس_فيلدس_كاتيجوريكال": "epluribus.fields.Categorical",
+    "يبلوريبوس_فيلدس_كيند": "epluribus.fields.Kind",
+    "يبلوريبوس_فيلدس_نص": "epluribus.fields.Text",
+    "يبلوريبوس_فيلدس_نوميريك": "epluribus.fields.Numeric",
+    "يبلوريبوس_فيلدس_ونوراب_وبتيونال": "epluribus.fields.unwrap_optional",
+    "يبلوريبوس_فيلدس_ينفير_سبيك": "epluribus.fields.infer_spec",
+    "يبلوريبوس_كلينتس_أساس_جينيراتيون": "epluribus.clients.base.Generation",
+    "يبلوريبوس_كلينتس_أساس_كلينت": "epluribus.clients.base.Client",
+    "يبلوريبوس_كلينتس_أساس_كلينت_اجينيرات": "epluribus.clients.base.Client.agenerate",
+    "يبلوريبوس_كلينتس_أساس_كلينت_انتظار_ريدي": "epluribus.clients.base.Client.wait_ready",
+    "يبلوريبوس_كلينتس_أساس_كلينت_باوس": "epluribus.clients.base.Client.pause",
+    "يبلوريبوس_كلينتس_أساس_كلينت_بداية_شغّل": "epluribus.clients.base.Client.begin_run",
+    "يبلوريبوس_كلينتس_أساس_كلينت_تشيك": "epluribus.clients.base.Client.check",
+    "يبلوريبوس_كلينتس_أساس_كلينت_ذاكرة_مؤقتة_يدينتيتي": "epluribus.clients.base.Client.cache_identity",
+    "يبلوريبوس_كلينتس_أساس_كلينت_سيتينجس": "epluribus.clients.base.Client.settings",
+    "يبلوريبوس_كلينتس_أساس_كلينت_فاليدات": "epluribus.clients.base.Client.validate",
+    "يبلوريبوس_كلينتس_أساس_كلينت_كوست": "epluribus.clients.base.Client.cost",
+    "يبلوريبوس_كلينتس_أساس_كلينت_لوب_لوكال": "epluribus.clients.base.Client.loop_local",
+    "يبلوريبوس_كلينتس_أساس_كلينت_ليميتير": "epluribus.clients.base.Client.limiter",
+    "يبلوريبوس_كلينتس_أساس_كلينت_نهاية_شغّل": "epluribus.clients.base.Client.end_run",
+    "يبلوريبوس_كلينتس_انثروبيك_انثروبيك_كلينت": "epluribus.clients.anthropic.AnthropicClient",
+    "يبلوريبوس_كلينتس_انثروبيك_انثروبيك_كلينت_اجينيرات": "epluribus.clients.anthropic.AnthropicClient.agenerate",
+    "يبلوريبوس_كلينتس_انثروبيك_انثروبيك_كلينت_تشيك": "epluribus.clients.anthropic.AnthropicClient.check",
+    "يبلوريبوس_كلينتس_انثروبيك_انثروبيك_كلينت_ريكويست": "epluribus.clients.anthropic.AnthropicClient.request",
+    "يبلوريبوس_كلينتس_انثروبيك_انثروبيك_كلينت_سيتينجس": "epluribus.clients.anthropic.AnthropicClient.settings",
+    "يبلوريبوس_كلينتس_فاك_فاك_كلينت": "epluribus.clients.fake.FakeClient",
+    "يبلوريبوس_كلينتس_فاك_فاك_كلينت_اجينيرات": "epluribus.clients.fake.FakeClient.agenerate",
+    "يبلوريبوس_كلينتس_فاك_فاك_كلينت_ذاكرة_مؤقتة_يدينتيتي": "epluribus.clients.fake.FakeClient.cache_identity",
+    "يبلوريبوس_كلينتس_وبيني_افتح_AI_كلينت": "epluribus.clients.openai.OpenAIClient",
+    "يبلوريبوس_كلينتس_وبيني_افتح_AI_كلينت_اجينيرات": "epluribus.clients.openai.OpenAIClient.agenerate",
+    "يبلوريبوس_كلينتس_وبيني_افتح_AI_كلينت_تشيك": "epluribus.clients.openai.OpenAIClient.check",
+    "يبلوريبوس_كلينتس_وبيني_افتح_AI_كلينت_ريكويست": "epluribus.clients.openai.OpenAIClient.request",
+    "يبلوريبوس_كلينتس_وبيني_افتح_AI_كلينت_سيتينجس": "epluribus.clients.openai.OpenAIClient.settings",
+    "يبلوريبوس_يرورس_استدعاء_خطأ": "epluribus.errors.CallError",
+    "يبلوريبوس_يرورس_بروفيدير_خطأ": "epluribus.errors.ProviderError",
+    "يبلوريبوس_يرورس_ترونكاتيد_خطأ": "epluribus.errors.TruncatedError",
+    "يبلوريبوس_يرورس_ريفوسال_خطأ": "epluribus.errors.RefusalError",
+    "يبلوريبوس_يرورس_كيند_خطأ": "epluribus.errors.KindError",
+    "يبلوريبوس_يرورس_يبلوريبوس_خطأ": "epluribus.errors.EpluribusError",
+    "يبلوريبوس_يرورس_ينفاليد_اوتبوت_خطأ": "epluribus.errors.InvalidOutputError",
+}
+
+EPLURIBUS_CONSTS = {
+    "يبلوريبوس_سامبلير_MAX_RETRY_WAIT": "epluribus.sampler.MAX_RETRY_WAIT",
+    "يبلوريبوس_فوتينج_روليس_EPS": "epluribus.voting.rules.EPS",
+    "يبلوريبوس_فيلدس_MAX_INT_ليفيلس": "epluribus.fields.MAX_INT_LEVELS",
+    "يبلوريبوس_فيلدس_كيند_MULTI_سيليكت": "epluribus.fields.Kind.MULTI_SELECT",
+    "يبلوريبوس_فيلدس_كيند_TEXT": "epluribus.fields.Kind.TEXT",
+    "يبلوريبوس_فيلدس_كيند_بولين": "epluribus.fields.Kind.BOOLEAN",
+    "يبلوريبوس_فيلدس_كيند_ترتيبي": "epluribus.fields.Kind.ORDINAL",
+    "يبلوريبوس_فيلدس_كيند_رانكينج": "epluribus.fields.Kind.RANKING",
+    "يبلوريبوس_فيلدس_كيند_سكوريس": "epluribus.fields.Kind.SCORES",
+    "يبلوريبوس_فيلدس_كيند_كاتيجوريكال": "epluribus.fields.Kind.CATEGORICAL",
+    "يبلوريبوس_فيلدس_كيند_نوميريك": "epluribus.fields.Kind.NUMERIC",
+}
+
+IMPORT_MODULES = ['epluribus', 'epluribus.cache', 'epluribus.clients.anthropic', 'epluribus.clients.base', 'epluribus.clients.fake', 'epluribus.clients.openai', 'epluribus.display', 'epluribus.errors', 'epluribus.fields', 'epluribus.records', 'epluribus.results', 'epluribus.sampler', 'epluribus.stats', 'epluribus.voting.outcome', 'epluribus.voting.profile', 'epluribus.voting.rules']
+IMPORT_CHECK = r"(?<![\w.])(?:epluribus)\."
+IMPORT_STATEMENT = "import " + ", ".join(IMPORT_MODULES)
+
+EPLURIBUS_HELP = [
+    "# epluribus - مكتبة epluribus للغة APL",
+]
+
+_EPLURIBUS_TOKEN = re.compile(
+    r"(?P<dot>\.)?"
+    r"(?P<word>(?!\d)[\w\u064B-\u065F\u0670]+)"
+    r"(?P<open>\s*\()?"
+)
+
+USER_NAMES = set()
+
+
+def _epluribus_replace(match):
+    dot = match.group("dot")
+    word = match.group("word")
+    open_paren = match.group("open")
+    if word in USER_NAMES:
+        return match.group(0)
+    if dot:
+        return match.group(0)
+    if word in EPLURIBUS_CONSTS:
+        return EPLURIBUS_CONSTS[word]
+    if word in EPLURIBUS_FUNCS:
+        return EPLURIBUS_FUNCS[word] + (open_paren or "")
+    return match.group(0)
+
+
+def EPLURIBUS_SUBSTITUTE(text):
+    """يترجم كلمات المكتبة في نص واحد ويُرجع المترجم."""
+    if not text:
+        return text
+    return _EPLURIBUS_TOKEN.sub(_epluribus_replace, text)
